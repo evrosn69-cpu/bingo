@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo Arena v6 — Female Bilingual Voice Simulator</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121926;
+    --card: #182234;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #f59e0b;
+    --win: #22c55e;
+    --danger: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
+      radial-gradient(circle at 80% 10%, rgba(245, 158, 11, 0.14), transparent 42%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    height: 58px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(18, 25, 38, 0.85);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f59e0b, #ef4444 55%, #38bdf8);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 18px;
+    color: #0b0f17;
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+  }
+  .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+  .brand span { font-size: 11.5px; color: var(--muted); }
+
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill strong { color: var(--accent2); }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); background: #22304a; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #0b0f17;
+    border: none;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.32);
+  }
+  .btn-auto {
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #06130b;
+    border: none;
+  }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+  }
+
+  .app {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    height: calc(100vh - 58px);
+    overflow: hidden;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-rows: minmax(250px, 0.92fr) minmax(260px, 1.08fr);
+    gap: 14px;
+    padding: 16px 18px 18px;
+    overflow: hidden;
+  }
+
+  .machine-wrap {
+    position: relative;
+    background: linear-gradient(180deg, rgba(24, 34, 52, 0.72), rgba(15, 22, 34, 0.92));
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: grid;
+    grid-template-columns: 1.38fr 0.62fr;
+    align-items: center;
+    padding: 16px 22px;
+    gap: 18px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  canvas#cageCanvas {
+    width: 100%;
+    height: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    min-height: 0;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 42%, #1e2d46 0%, #0d1320 72%);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  }
+
+  .drop-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 100%;
+    position: relative;
+  }
+
+  .tray-label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--muted);
+    font-weight: 800;
+  }
+
+  .ball-stage {
+    width: 188px;
+    height: 196px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 14px;
+    border-radius: 22px;
+    background: rgba(11, 15, 23, 0.55);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .chute {
+    position: absolute;
+    top: 0;
+    width: 66px;
+    height: 68px;
+    background: linear-gradient(180deg, rgba(148,163,184,0.22), rgba(148,163,184,0.04));
+    border-left: 2px solid rgba(148,163,184,0.28);
+    border-right: 2px solid rgba(148,163,184,0.28);
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+  }
+
+  .bingo-ball {
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    position: relative;
+    z-index: 3;
+    background:
+      radial-gradient(circle at 32% 25%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.35) 16%, transparent 38%),
+      radial-gradient(circle at 65% 75%, rgba(0,0,0,0.45), transparent 60%),
+      var(--ball-color, #f59e0b);
+    box-shadow:
+      0 18px 34px rgba(0,0,0,0.55),
+      inset 0 -10px 18px rgba(0,0,0,0.35);
+    transform: translateY(-170px) scale(0.75) rotate(-25deg);
+    opacity: 0;
+  }
+
+  .bingo-ball.drop-anim {
+    animation: dropBounce 0.72s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
+  }
+
+  @keyframes dropBounce {
+    0%   { transform: translateY(-180px) rotate(-200deg); opacity: .3; animation-timing-function: ease-in; }
+    40%  { transform: translateY(0) rotate(0) scale(1.08,.9); opacity: 1; animation-timing-function: ease-out; }
+    58%  { transform: translateY(-42px) rotate(8deg); animation-timing-function: ease-in; }
+    74%  { transform: translateY(0) scale(1.04,.95); animation-timing-function: ease-out; }
+    86%  { transform: translateY(-12px); animation-timing-function: ease-in; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  .ball-inner {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #f8fafc;
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.22);
+  }
+  .ball-num {
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+  .ball-sub {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #475569;
+    margin-top: 2px;
+  }
+
+  .voice-status {
+    max-width: 230px;
+    line-height: 1.4;
+    font-size: 11.5px;
+    color: #bae6fd;
+    min-height: 18px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .history-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 5px 12px;
+    border-radius: 12px;
+    background: rgba(18, 25, 38, 0.8);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    width: 100%;
+  }
+  .history-label { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .mini-ball {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fff;
+    background: #e2e8f0;
+    flex-shrink: 0;
+  }
+  .mini-ball.latest {
+    background: var(--accent2);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
+    transform: scale(1.08);
+  }
+
+  .board-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+  .board-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .board-head h2 { font-size: 14px; font-weight: 800; letter-spacing: 0.4px; }
+  .legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); }
+  .legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: -1px;
+  }
+
+  .number-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 8px;
+    overflow-y: auto;
+    padding: 4px 6px 6px 2px;
+    flex: 1;
+  }
+
+  .num-tile {
+    height: 54px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 22px;
+    background: #1a2538;
+    color: #cbd5e1;
+    border: 1.5px solid rgba(148, 163, 184, 0.2);
+    transition: transform 0.2s ease, background 0.2s ease;
+    user-select: none;
+  }
+  .num-tile.called {
+    background: rgba(34, 197, 94, 0.22);
+    color: #dcfce7;
+    border-color: rgba(34, 197, 94, 0.65);
+  }
+  .num-tile.blink-latest {
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #ffffff;
+    border-color: #fef08a;
+    animation: pulseTile 0.72s ease-in-out infinite alternate;
+    z-index: 2;
+  }
+
+  @keyframes pulseTile {
+    0%   { transform: scale(1); box-shadow: 0 0 0px rgba(245, 158, 11, 0.45); }
+    100% { transform: scale(1.1); box-shadow: 0 0 22px rgba(245, 158, 11, 0.98); }
+  }
+
+  aside.settings {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+  }
+  .box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .box h3 {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--accent);
+    font-weight: 800;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: #cbd5e1; display: flex; justify-content: space-between; }
+  .field input[type="number"],
+  .field select {
+    background: #0e1420;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    outline: none;
+  }
+  .field input[type="range"] { width: 100%; accent-color: var(--accent2); }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #e2e8f0;
+    cursor: pointer;
+  }
+
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #fbbf24, #ea580c); }
+  .big-draw {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    flex-shrink: 0;
+    min-height: 88px;
+    border-radius: 14px;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .big-draw small { display: block; font-size: 12px; font-weight: 700; margin-top: 4px; }
+  .big-draw:disabled { opacity: 1; filter: grayscale(.6) brightness(.7); }
+
+  body { height: 100vh; }
+  .machine-wrap { grid-template-columns: minmax(0, 1.38fr) minmax(0, .62fr); }
+  .drop-panel { min-width: 0; }
+  .history-strip { flex-shrink: 0; height: 48px; scrollbar-width: none; }
+  .mini-ball.latest { margin-left: 2px; }
+  @media (min-width: 961px) {
+    .stage { grid-template-rows: minmax(348px, .92fr) minmax(0, 1.08fr); }
+    .machine-wrap { grid-template-rows: minmax(0, 1fr); padding-top: 12px; padding-bottom: 12px; }
+    .drop-panel { min-height: 0; gap: 8px; }
+    .ball-stage { height: 180px; flex-shrink: 0; }
+  }
+  .app { grid-template-rows: minmax(0, 1fr); }
+  .stage, aside.settings { min-height: 0; }
+  aside.settings > .box { flex-shrink: 0; }
+
+  dialog {
+    margin: auto; width: min(720px, 94vw); height: min(640px, 90vh);
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+  }
+  dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+  dialog::backdrop { background: rgba(2, 6, 23, .7); }
+  .dlg-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dlg-head h3 { font-size: 14px; margin-right: auto; }
+  dialog p { font-size: 12px; color: var(--muted); }
+  dialog input { background: #0e1420; border: 1px solid #334155; color: #fff; padding: 8px 10px; border-radius: 9px; font-size: 13px; min-width: 0; }
+  #callFind { width: 110px; }
+  #callList { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  .call-row { display: grid; grid-template-columns: 32px 1fr 1fr 40px; gap: 8px; align-items: center; font-size: 13px; }
+  .call-titles { font-size: 11.5px; color: var(--muted); padding-right: 16px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .actions .full { grid-column: 1 / -1; }
+
+  @media (max-width: 960px) {
+    body { overflow: auto; }
+    body { height: auto; }
+    .app { grid-template-rows: auto; grid-template-columns: 1fr; height: auto; overflow: visible; }
+    .stage { grid-template-rows: auto auto; overflow: visible; }
+    .machine-wrap { grid-template-columns: minmax(0, 1fr); }
+    .big-draw { position: fixed; right: 16px; bottom: 16px; z-index: 10; padding: 0 24px; min-height: 64px; }
+    aside.settings { padding-bottom: 96px; }
+    aside.settings { border-left: none; border-top: 1px solid var(--border); }
+  }
+
+  .tv-only { display: none; }
+  body.tv { height: 100vh; overflow: hidden; }
+  body.tv .tv-only { display: block; }
+  body.tv .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: auto; min-height: 0; }
+  body.tv .stage { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); padding: 8px 24px 20px; gap: 8px; }
+  body.tv .machine-wrap { grid-template-columns: minmax(0, 1.38fr) minmax(0, .62fr); grid-template-rows: minmax(0, 1fr); padding: 6px; }
+  body.tv .drop-panel { gap: 4px; min-height: 0; }
+  body.tv .ball-stage { height: 140px; min-height: 0; flex-shrink: 1; }
+  body.tv .history-strip { height: 40px; }
+  body.tv #numberGrid { grid-template-columns: repeat(var(--cols, 15), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); flex: 1; min-height: 0; overflow: hidden; gap: 3px; }
+  body.tv #numberGrid > * { min-height: 0; height: auto; aspect-ratio: auto; font-size: 16px; padding: 0; }
+  body.tv aside.settings { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 330px; z-index: 20; background: var(--panel); padding: 16px; overflow-y: auto; }
+  body.tv.menu aside.settings { display: flex; }
+  body.tv .big-draw { display: none; }
+  body.tv header { flex-wrap: nowrap; padding-top: 6px; padding-bottom: 6px; }
+  body.tv header span:not(.btn):not([id]):empty, body.tv header button:not(.draw-btn):not(.tv-only), body.tv header .brand span { display: none; }
+  body.tv header h1 + span, body.tv header h1 + p, body.tv header h1 ~ * { display: none; }
+  body.tv header .btn.tv-only { display: inline-block; }
+  body.tv #droppedBall { zoom: .8; }
+  body.tv :focus { outline: 3px solid #fbbf24; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">B</div>
+    <div>
+      <h1>Bingo Arena v6</h1>
+      <span>Female EN/EL Voice • Cage Chute Track • Big Board</span>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="pill">Κληρώσεις: <strong id="hudCount">0</strong> / <span id="hudMax">73</span></div>
+    <div class="pill">Απομένουν: <strong id="hudRem">73</strong></div>
+    <button class="btn tv-only" onclick="tvMenu(!document.body.classList.contains('menu'))">☰ Μενού</button>
+      <button class="btn btn-primary draw-btn" id="drawBtn" onclick="drawBall()">Κλήρωση Μπάλας</button>
+    <button class="btn btn-auto" id="autoBtn" onclick="toggleAuto()">Auto Draw</button>
+    <button class="btn btn-danger" onclick="resetGame()">Reset</button>
+  </div>
+</header>
+
+<div class="app">
+  <section class="stage">
+    <div class="machine-wrap">
+      <canvas id="cageCanvas" width="840" height="410"></canvas>
+
+      <div class="drop-panel">
+        <div class="tray-label">Τελευταίος Αριθμός</div>
+        <div class="ball-stage">
+          <div class="chute"></div>
+          <div class="bingo-ball" id="droppedBall">
+            <div class="ball-inner">
+              <div class="ball-num" id="ballNum">--</div>
+              <div class="ball-sub" id="ballSub">READY</div>
+            </div>
+          </div>
+        </div>
+        <div class="voice-status" id="voiceStatus">Έτοιμοι για κλήρωση</div>
+        <div class="history-strip" id="historyStrip">
+          <span class="history-label">Ιστορικό:</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-card">
+      <div class="board-head">
+        <h2>Πίνακας Αριθμών Bingo</h2>
+        <div class="legend">
+          <span><i style="background:#f59e0b"></i>Τελευταίος (αναβοσβήνει)</span>
+          <span><i style="background:#22c55e"></i>Έχει πέσει</span>
+          <span><i style="background:#1a2538"></i>Εκκρεμεί</span>
+        </div>
+      </div>
+      <div class="number-grid" id="numberGrid"></div>
+    </div>
+  </section>
+
+  <aside class="settings">
+    <button class="btn tv-only" onclick="tvMenu(false)">✕ Κλείσιμο μενού</button>
+    <button class="btn" id="tvBtn" onclick="setTv(!document.body.classList.contains('tv'))">📺 Λειτουργία TV</button>
+    <div class="box">
+      <h3>Ρυθμίσεις Παιχνιδιού</h3>
+      <div class="field">
+        <label>Πλήθος αριθμών παιχνιδιού</label>
+        <select id="maxNumInput" onchange="resetGame()">
+          <option value="30">1 – 30</option>
+          <option value="50">1 – 50</option>
+          <option value="73" selected>1 – 73 (Bingo 1-73)</option>
+          <option value="75">1 – 75 (US Bingo)</option>
+          <option value="90">1 – 90 (Classic)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Custom max (10–120)</label>
+        <input id="customMax" type="number" min="10" max="120" placeholder="π.χ. 73" onchange="applyCustomMax()">
+      </div>
+      <div class="field">
+        <label>Ταχύτητα περιστροφής <span id="spinVal">1.0x</span></label>
+        <input id="spinSpeed" type="range" min="0.4" max="2.5" step="0.1" value="1.0" oninput="spinVal.textContent=this.value+'x'">
+      </div>
+      <div class="field">
+        <label>Auto Draw καθυστέρηση <span id="autoVal">6.5s</span></label>
+        <input id="autoInterval" type="range" min="3.0" max="15.0" step="0.5" value="6.5" oninput="autoVal.textContent=this.value+'s'">
+      </div>
+      <label class="check"><input id="voiceToggle" type="checkbox" checked> Εκφώνηση</label>
+      <div class="field">
+        <label>Γλώσσα εκφώνησης</label>
+        <select id="langSelect" onchange="localStorage.setItem('bingo_lang', this.value)">
+          <option value="el">Ελληνικά</option>
+          <option value="en">Αγγλικά</option>
+          <option value="both" selected>Ελληνικά + Αγγλικά</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Φωνή EN (γυναικεία προτίμηση)</label>
+        <select id="enVoiceSelect" onchange="saveVoicePrefs()"></select>
+      </div>
+      <div class="field">
+        <label>Φωνή EL (γυναικεία προτίμηση)</label>
+        <select id="elVoiceSelect" onchange="saveVoicePrefs()"></select>
+      </div>
+      <div class="field">
+        <label>Ύφος εκφώνησης</label>
+        <select id="styleSelect">
+          <option value="fun" selected>Πανηγυρικό (με ατάκες)</option>
+          <option value="plain">Απλό (μόνο αριθμός)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Εκφώνηση αριθμού</label>
+        <select id="digitSelect" onchange="localStorage.setItem('bingo_digits', this.value)">
+          <option value="split" selected>Ένα και Τρία… Δεκατρία</option>
+          <option value="single">Μόνο ο αριθμός</option>
+        </select>
+      </div>
+      <button class="btn" onclick="openCalls()">✎ Οι ατάκες μου</button>
+      <button class="btn" onclick="testFemaleVoices()">Δοκιμή Φωνών</button>
+      <label class="check"><input id="soundToggle" type="checkbox" checked> Ήχος κλουβιού και μπάλας</label>
+      <label class="check"><input id="blinkToggle" type="checkbox" checked> Αναβόσβημα τελευταίου αριθμού</label>
+    </div>
+
+    <div class="box">
+      <h3>Ενέργειες</h3>
+      <div class="actions">
+        <button class="btn" onclick="repeatAnnouncement()">Επανάληψη Φωνής</button>
+        <button class="btn" onclick="toggleAuto()" id="sideAutoBtn">Auto: OFF</button>
+        <button class="btn btn-danger full" onclick="resetGame()">Νέο Παιχνίδι</button>
+      </div>
+    </div>
+    <button class="btn btn-primary draw-btn big-draw" onclick="drawBall()">Επόμενη Κλήρωση<small>ή πάτα Enter ↵</small></button>
+  </aside>
+</div>
+
+<dialog id="callsDialog">
+  <div class="dlg-head">
+    <h3>Οι ατάκες μου</h3>
+    <input id="callFind" type="number" min="1" max="120" placeholder="Αριθμός…" oninput="findCall(this.value)">
+    <button class="btn" onclick="resetCalls()">Επαναφορά όλων</button>
+    <button class="btn btn-primary" onclick="callsDialog.close()">Κλείσιμο</button>
+  </div>
+  <p>Άδειο κουτί = η έτοιμη ατάκα. Αποθηκεύονται αυτόματα και ακούγονται στο «Πανηγυρικό» ύφος.</p>
+  <div class="call-row call-titles"><b>#</b><span>Ελληνικά</span><span>Αγγλικά</span><span></span></div>
+  <div id="callList"></div>
+</dialog>
+
+<script>
+  const PALETTE = ['#f59e0b', '#ef4444', '#3b82f6', '#10b981', '#a855f7', '#ec4899', '#06b6d4'];
+
+  let maxNumber = 73;
+  let remaining = [];
+  let called = [];
+  let latestNumber = null;
+  let isDrawing = false;
+  let autoTimer = null;
+  let audioCtx = null;
+
+  const canvas = document.getElementById('cageCanvas');
+  const ctx = canvas.getContext('2d');
+  let cageAngle = 0;
+  let spinBoost = 1;
+  let balls = [];
+
+  const R = 148, CX = 420, CY = 172;
+  let ballR = 12, omega = 0, exitBall = null, gateOpen = false, mixing = false, gen = 0;
+
+  function initBalls() {
+    ballR = Math.min(16, Math.sqrt(0.36 * R * R / maxNumber));
+    balls = []; exitBall = null; gateOpen = false; mixing = false;
+    const order = [...remaining].sort(() => Math.random() - 0.5);
+    const d = ballR * 2.05;
+    for (let y = R - ballR; balls.length < order.length && y > -R; y -= d)
+      for (let x = -R; x <= R && balls.length < order.length; x += d)
+        if (Math.hypot(x, y) < R - ballR) {
+          const n = order[balls.length];
+          balls.push({ n, x, y, vx: (Math.random() - .5) * 60, vy: 0, a: Math.random() * 6.28, color: PALETTE[n % PALETTE.length] });
+        }
+  }
+
+  function playTone(freq = 520, duration = 0.09, type = 'triangle', gainVal = 0.08) {
+    if (!document.getElementById('soundToggle').checked) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  // Ήχοι κλουβιού: κρότοι σε κάθε χτύπημα + βουητό όσο γυρίζει
+  let noiseBuf = null, rumbleGain = null, lastClack = 0, clacks = 0;
+
+  function initCageAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume();
+      if (noiseBuf) return;
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = audioCtx.createBufferSource(), low = audioCtx.createBiquadFilter();
+      src.buffer = noiseBuf; src.loop = true;
+      low.type = 'lowpass'; low.frequency.value = 260;
+      rumbleGain = audioCtx.createGain(); rumbleGain.gain.value = 0;
+      src.connect(low).connect(rumbleGain).connect(audioCtx.destination);
+      src.start();
+    } catch (_) {}
+  }
+
+  function clack(speed, wire) {
+    if (!noiseBuf || !document.getElementById('soundToggle').checked) return;
+    const t = audioCtx.currentTime;
+    if (t - lastClack < 0.014) return;
+    lastClack = t; clacks++;
+    const src = audioCtx.createBufferSource(), band = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+    src.buffer = noiseBuf;
+    band.type = 'bandpass';
+    band.frequency.value = (wire ? 1100 : 2600) + Math.random() * 900;
+    band.Q.value = wire ? 12 : 5;
+    const len = wire ? 0.06 : 0.025;
+    gain.gain.setValueAtTime(Math.min(0.9, speed / 600) * (wire ? 0.8 : 0.6), t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(band).connect(gain).connect(audioCtx.destination);
+    src.start(t, Math.random() * 0.9, len);
+  }
+
+  const FEMALE_HINTS = [
+    'female', 'woman', 'girl', 'zira', 'aria', 'jenny', 'samantha', 'victoria',
+    'karen', 'moira', 'tessa', 'fiona', 'claire', 'emma', 'olivia', 'ava',
+    'athina', 'athena', 'melina', 'elena', 'maria', 'sofia', 'google ελληνικά',
+    'microsoft athina', 'natural'
+  ];
+
+  function scoreFemaleVoice(voice) {
+    const hay = `${voice.name} ${voice.voiceURI}`.toLowerCase();
+    let score = 0;
+    for (const h of FEMALE_HINTS) {
+      if (hay.includes(h)) score += 10;
+    }
+    if (/\bmale\b|\bman\b|david|mark|george|daniel|arthur|stefanos|nikos/i.test(hay)) {
+      score -= 15;
+    }
+    if (/google|microsoft/i.test(hay)) score += 3;
+    if (/natural|neural|premium|enhanced|βελτιωμέν|online/i.test(hay)) score += 40;
+    return score;
+  }
+
+  function populateVoiceSelects() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const enSel = document.getElementById('enVoiceSelect');
+    const elSel = document.getElementById('elVoiceSelect');
+    if (!enSel || !elSel) return;
+
+    const enVoices = voices
+      .filter(v => /^en(-|_|$)/i.test(v.lang))
+      .sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
+    const elVoices = voices
+      .filter(v => /^el(-|_|$)/i.test(v.lang))
+      .sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
+
+    const savedEn = localStorage.getItem('bingo_en_voice');
+    const savedEl = localStorage.getItem('bingo_el_voice');
+
+    enSel.innerHTML = enVoices.length
+      ? enVoices.map(v => `<option value="${encodeURIComponent(v.name)}">${v.name} (${v.lang})</option>`).join('')
+      : '<option value="">Default EN (Female pitch)</option>';
+
+    elSel.innerHTML = elVoices.length
+      ? elVoices.map(v => `<option value="${encodeURIComponent(v.name)}">${v.name} (${v.lang})</option>`).join('')
+      : '<option value="">Default EL (Female pitch)</option>';
+
+    if (savedEn && Array.from(enSel.options).some(o => o.value === savedEn)) enSel.value = savedEn;
+    if (savedEl && Array.from(elSel.options).some(o => o.value === savedEl)) elSel.value = savedEl;
+  }
+
+  function saveVoicePrefs() {
+    const enSel = document.getElementById('enVoiceSelect');
+    const elSel = document.getElementById('elVoiceSelect');
+    if (enSel) localStorage.setItem('bingo_en_voice', enSel.value);
+    if (elSel) localStorage.setItem('bingo_el_voice', elSel.value);
+  }
+
+  function pickVoice(langPrefix, selectId) {
+    const voices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : [];
+    const sel = document.getElementById(selectId);
+    if (sel && sel.value) {
+      const targetName = decodeURIComponent(sel.value);
+      const exact = voices.find(v => v.name === targetName);
+      if (exact) return { voice: exact, isFemaleNamed: scoreFemaleVoice(exact) >= 0 };
+    }
+    const candidates = voices
+      .filter(v => new RegExp(`^${langPrefix}(-|_|$)`, 'i').test(v.lang))
+      .sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
+    if (candidates.length > 0) {
+      return { voice: candidates[0], isFemaleNamed: scoreFemaleVoice(candidates[0]) >= 0 };
+    }
+    return { voice: null, isFemaleNamed: false };
+  }
+
+  // Ατάκες για το 1–120 (η θέση = ο αριθμός)
+  const CALLS_EL = `Νούμερο ένα, ο τερματοφύλακας|Το παπάκι, πα πα πα|Ο Μαλντίνι στην άμυνα|Τα πόδια της καρέκλας|Ο Ζιντάν της Ρεάλ|Ο Γκάλης, σηκωθείτε όρθιοι|Ο Κριστιάνο, σιουουου|Ο Ινιέστα μοιράζει μαγεία|Ο Χαριστέας, κεφαλιά και γκολ
+Το δεκάρι του Μαραντόνα|Ο Ντρογκμπά ορμάει|Οι άθλοι του Ηρακλή, μόνο δώδεκα|Ο Διαμαντίδης, κλέψιμο|Ο ιπτάμενος Ολλανδός, Κρόιφ|Δεκαπενταύγουστος, όλοι στη θάλασσα|Γλυκά δεκάξι|Δεκαεφτά ο Πελέ, πρωταθλητής κόσμου|Βγάλαμε ταυτότητα|Δεκαεννιά, σχεδόν μεγαλώσαμε|Είκοσι χρονών και ξέγνοιαστοι
+Η Επανάσταση, ζήτω|Δυο παπάκια, κουάκ κουάκ|Ο Τζόρνταν πετάει|Ο Κόμπι, από μακριά|Χριστούγεννα, φέρτε κουραμπιέδες|Δεύτερη μέρα Χριστούγεννα, ακόμα τρώμε|Οι μέρες του Φλεβάρη κι ακόμα μία λείπει|Το μεγάλο ΟΧΙ|Ο Φλεβάρης στα δίσεκτα|Το πρώτο νούμερο του Μέσι
+Καλή χρονιά από την παραμονή|Όλα τα δόντια, χαμογελάστε|Του Χριστού τα χρόνια|Ο Γιάννης, ο Ελληνικός Φρικ|Τριάντα πέντε, μισός δρόμος για τα εβδομήντα|Πάρτε βαθιά ανάσα, πείτε τριάντα έξι|Τριάντα εφτά, έχεις πυρετό|Νούμερο παπούτσι της Σταχτοπούτας|Τριάντα εννιά με πυρετό, φέρτε ντεπόν|Ο Αλί Μπαμπά και οι κλέφτες
+Σαράντα ένα, πέρασαν τα σαράντα|Η απάντηση για τη ζωή και το σύμπαν|Σαράντα τρία, μεγάλη ποδάρα|Ο Χάμιλτον στην πίστα|Το τέλος του πολέμου|Ο Βαλεντίνο Ρόσι, βρουμ βρουμ|Σαράντα εφτά, σαν τα κεφτεδάκια της γιαγιάς, ζεστά|Δυο μέρες ολόκληρες σε ώρες|Σαράντα εννιά, λίγο πριν τα γεράματα|Μισός αιώνας, χειροκρότημα
+Πενήντα ένα, το κόλπο της παρέας|Η τράπουλα, όποιος κλέβει φαίνεται|Πενήντα τρία, ο Χέρμπι με τα καπό|Πενήντα τέσσερα, κι ακόμα κρατάμε|Πέντε πέντε, πάρτα όλα|Πενήντα έξι, ποιος τρέχει να τα προφτάξει|Πενήντα εφτά, η κέτσαπ με τις πενήντα εφτά γεύσεις|Ο Πελέ σηκώνει το πρώτο του Μουντιάλ|Πενήντα εννιά, ένα λεπτό παρά κάτι|Η Κύπρος μας ανεξάρτητη
+Εξήντα ένα, πρώτος άνθρωπος στο διάστημα|Εξήντα δύο, γεροντοπαλίκαρα εμπρός|Εξήντα τρία, κρατάτε τη μέση σας|Το σκάκι, ματ|Εξήντα πέντε, ώρα για σύνταξη|Η Αγγλία θυμάται ακόμα το κύπελλο|Εξήντα εφτά, σιξ σέβεν, τα παιδιά τρελαίνονται|Εξήντα οκτώ, σχεδόν το άλλο|Πάτημα στο φεγγάρι|Η Βραζιλία του Πελέ, τρίτη κούπα
+Εβδομήντα ένα, παντελόνια καμπάνες|Εβδομήντα δύο, ίσια και στραβά|Εβδομήντα τρία, η γιαγιά χορεύει|Ο Μπεκενμπάουερ σηκώνει την κούπα|Τρία τέταρτα του αιώνα|Τα τρομπόνια της παρέλασης|Δυο τσεκουράκια, προσοχή στα δάχτυλα|Εβδομήντα οκτώ, ο παππούς θέλει καφέ|Εβδομήντα εννιά, σκαλί πριν τα ογδόντα|Ο γύρος του κόσμου σε τόσες μέρες
+Η Ελλάδα μπαίνει στην ΕΟΚ|Ο Πάολο Ρόσι βάζει γκολ|Ογδόντα τρία, πού είναι τα γυαλιά μου|Ογδόντα τέσσερα, βάτες και περμανάντ|Ογδόντα πέντε, κι η κούκλα μπαίνει στο πάρτι|Το χέρι του Θεού|Ευρωμπάσκετ, το πήραμεεε|Δυο χιονανθρωπάκια|Έπεσε το Τείχος|Ενενήντα λεπτά και σφύριξε ο διαιτητής
+Ενενήντα ένα, πάμε στις καθυστερήσεις|Η Δανία από τις διακοπές στην κούπα|Ενενήντα τρία, γκολ στο τελευταίο δευτερόλεπτο|Ο Μπάτζιο στέλνει το πέναλτι στα σύννεφα|Ενενήντα πέντε, η βενζίνη η αμόλυβδη|Οι πρώτοι σύγχρονοι Ολυμπιακοί|Ενενήντα εφτά, τρία παρά για τα εκατό|Ο Ζιντάν με δυο κεφαλιές|Ο μεγάλος Γκρέτσκι|Εκατό τα εκατό, να τα εκατοστήσεις
+Τα σκυλάκια Δαλματίας|Εκατόν δύο, ακόμα ένα κουτάβι|Εκατόν τρία, ο παππούς του παππού|Η Ελλάδα του δύο χιλιάδες τέσσερα, σήκω|Εκατόν πέντε, τέλος ημιχρόνου στην παράταση|Εκατόν έξι, κανείς δεν το περίμενε|Εκατόν εφτά, ακόμα εδώ είστε|Εκατόν οκτώ, φέρτε μεζέδες|Εκατόν εννιά, το χαλούμι ψήνεται|Εκατόν δέκα, μπροστά και με εμπόδια
+Τρία άσσοι στη σειρά|Ο αριθμός της Ευρώπης, εκατόν δώδεκα, βοήθεια|Εκατόν δεκατρία, τριπλή γρουσουζιά|Εκατόν δεκατέσσερα, η σούβλα γυρίζει|Εκατόν δεκαπέντε, η ζιβανία τελειώνει|Εκατόν δεκαέξι, τα κουπέπια φτάνουν|Εκατόν δεκαεφτά, πού πάτε τόσο ψηλά|Εκατόν δεκαοκτώ, οι λουκουμάδες ζεστοί|Εκατόν δεκαεννιά, ένα πριν το τέρμα|Εκατόν είκοσι, φτάσαμε στην κορυφή`.split(/[|\n]/);
+  const CALLS_EN = `Kelly's eye|One little duck|Maldini at the back|Knock at the door|Zidane in white|Galis on fire|Ronaldo, siuuu|Iniesta magic|Charisteas heads it in
+Maradona's ten|Legs eleven|Labours of Hercules|Unlucky for some|Cruyff turn|Young and keen|Sweet sixteen|Dancing queen|Coming of age|Goodbye teens|One score
+Key of the door|Two little ducks, quack quack|Michael Jordan takes off|Kobe from downtown|Christmas day|Boxing day|Gateway to heaven|In a state|Leap year February|Messi's first shirt
+Get up and run|Buckle my shoe|All the threes|The Greek Freak|Jump and jive|Three dozen|More than eleven|Christmas cake|Steps|Life begins
+Time for fun|Answer to everything|Down on your knees|Hamilton on the grid|Halfway there|Rossi, vroom vroom|Four and seven|Four dozen|Rise and shine|Half a century
+Tweak of the thumb|Deck of cards|Herbie the love bug|Clean the floor|Snakes alive|Was she worth it|Fifty seven varieties|Pele wins the cup|The Brighton line|Cyprus independence
+First man in space|Tickety boo|Tickle me|Chess board|Retirement time|England still talks about it|Six seven, kids go wild|Saving grace|Man on the moon|Brazil's third cup
+Bang on the drum|Six dozen|Queen bee|Beckenbauer lifts it|Strive and strive|Trombones|Sunset strip|Heaven's gate|One more time|Around the world in eighty days
+Stop and run|Paolo Rossi scores|Time for tea|Big hair and shoulder pads|Staying alive|Hand of God|Greece rules basketball|Two fat ladies|The Wall comes down|Top of the shop
+Stoppage time|Denmark off the beach|Last second winner|Baggio over the bar|Unleaded please|First modern Olympics|Nearly there|Zidane, two headers|The great Gretzky|One hundred, take a bow
+Dalmatians|One more puppy|Grandpa's grandpa|Greece two thousand and four|Extra time break|Nobody saw it coming|Still here|Bring the snacks|Halloumi on the grill|Hurdles
+All the ones|Europe's emergency number|Triple bad luck|Souvla is turning|Zivania running low|Koupepia arriving|Sky high|Hot loukoumades|One to go|Top of the mountain`.split(/[|\n]/);
+  const HYPE = [['Κρατάτε γερά','Hold on tight'], ['Και βγήκεεε','And out comes'], ['Προσοχή προσοχή','Eyes down'],
+    ['Ωωω, τι έχουμε εδώ','Ooh, what have we here'], ['Ποιος το περιμένει','Who is waiting for this one'], ['Πάμε γερά','Here we go']];
+  let speechJob = 0;
+
+  function speakBilingual(num) {
+    const statusEl = document.getElementById('voiceStatus');
+    const fun = document.getElementById('styleSelect').value === 'fun';
+    const hype = HYPE[Math.floor(Math.random() * HYPE.length)];
+    const call = [CALLS_EL[num - 1], CALLS_EN[num - 1]];
+    const mine = myCalls[num] || {};
+    statusEl.textContent = fun ? `${mine.el || call[0]}! — ${num}` : `Αριθμός: ${num}`;
+    const job = ++speechJob;
+    if (!('speechSynthesis' in window)) { statusEl.textContent += ' (χωρίς φωνή εδώ)'; return Promise.resolve(); }
+    if (!document.getElementById('voiceToggle').checked) return Promise.resolve();
+    window.speechSynthesis.cancel();
+
+    const en = pickVoice('en', 'enVoiceSelect'), el = pickVoice('el', 'elVoiceSelect');
+    // Κανονικός τόνος (pitch 1): η αλλοίωση κάνει τη φωνή ρομποτική
+    const split = document.getElementById('digitSelect').value === 'split' && num > 9;
+    const parts = [];
+    [[el, 'el-GR', 0, ' και ', 'el', 'Αριθμός'], [en, 'en-US', 1, ' and ', 'en', 'Number']].forEach(([v, code, k, and, key, word]) => {
+      const say = (text, gap) => parts.push([v, code, text, 0.95, 1, gap]);
+      if (fun) say(mine[key] ? `${mine[key]}!` : `${hype[k]}! ${call[k]}!`, 350);
+      else if (!split) say(word, 150);
+      if (split) say(`${String(num).split('').join(and)}.`, 700);
+      say(`${num}!`, 500);
+    });
+
+    const lang = document.getElementById('langSelect').value;
+    const queue = parts.filter(p => lang === 'both' || p[1].startsWith(lang));
+
+    return new Promise(resolve => {
+      const next = i => {
+        if (job !== speechJob || i >= queue.length) return resolve();
+        const [pick, lang, text, rate, pitch] = queue[i];
+        const gap = queue[i][5];
+        const u = new SpeechSynthesisUtterance(text);
+        if (pick.voice) u.voice = pick.voice;
+        u.lang = pick.voice ? pick.voice.lang : lang;
+        u.rate = rate; u.pitch = pitch;
+        let done = false;
+        const go = () => { if (!done) { done = true; clearTimeout(t); setTimeout(() => next(i + 1), gap); } };
+        const t = setTimeout(go, 7000);
+        u.onend = u.onerror = go;
+        window.speechSynthesis.speak(u);
+      };
+      next(0);
+    });
+  }
+
+  let myCalls = {};
+  try { myCalls = JSON.parse(localStorage.getItem('bingo_calls')) || {}; } catch (_) {}
+  const callsDialog = document.getElementById('callsDialog');
+
+  function openCalls() {
+    stopAuto();
+    const list = document.getElementById('callList');
+    list.innerHTML = '';
+    for (let n = 1; n <= 120; n++) {
+      const row = document.createElement('div');
+      row.className = 'call-row';
+      row.id = `call-${n}`;
+      row.innerHTML = `<b>${n}</b>`;
+      for (const [key, defaults] of [['el', CALLS_EL], ['en', CALLS_EN]]) {
+        const input = document.createElement('input');
+        input.placeholder = input.title = defaults[n - 1];
+        input.value = (myCalls[n] || {})[key] || '';
+        input.onfocus = () => input.select();
+        input.oninput = () => {
+          myCalls[n] = { ...myCalls[n], [key]: input.value.trim() };
+          localStorage.setItem('bingo_calls', JSON.stringify(myCalls));
+        };
+        row.appendChild(input);
+      }
+      const play = document.createElement('button');
+      play.className = 'btn';
+      play.textContent = '▶';
+      play.title = 'Άκουσέ την';
+      play.onclick = () => speakBilingual(n);
+      row.appendChild(play);
+      list.appendChild(row);
+    }
+    callsDialog.showModal();
+  }
+
+  function findCall(n) {
+    const row = document.getElementById(`call-${n}`);
+    if (row) row.scrollIntoView({ block: 'center' });
+  }
+
+  function resetCalls() {
+    if (!confirm('Να σβηστούν όλες οι δικές σου ατάκες;')) return;
+    myCalls = {};
+    localStorage.removeItem('bingo_calls');
+    callsDialog.close();
+    openCalls();
+  }
+
+  function testFemaleVoices() {
+    speakBilingual(latestNumber !== null ? latestNumber : 7);
+  }
+
+  function repeatAnnouncement() {
+    if (latestNumber !== null) speakBilingual(latestNumber);
+  }
+
+  function applyCustomMax() {
+    const val = Number(document.getElementById('customMax').value);
+    if (val >= 10 && val <= 120) {
+      const sel = document.getElementById('maxNumInput');
+      let opt = Array.from(sel.options).find(o => Number(o.value) === val);
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = `1 – ${val} (Custom)`;
+        sel.appendChild(opt);
+      }
+      sel.value = val;
+      resetGame();
+    }
+  }
+
+  function buildBoard() {
+    const grid = document.getElementById('numberGrid');
+    grid.innerHTML = '';
+    for (let n = 1; n <= maxNumber; n++) {
+      const tile = document.createElement('div');
+      tile.className = 'num-tile';
+      tile.id = `tile-${n}`;
+      tile.textContent = n;
+      grid.appendChild(tile);
+    }
+    fitBoard();
+  }
+
+  function updateHUD() {
+    document.getElementById('hudCount').textContent = called.length;
+    document.getElementById('hudMax').textContent = maxNumber;
+    document.getElementById('hudRem').textContent = remaining.length;
+
+    const strip = document.getElementById('historyStrip');
+    strip.innerHTML = '<span class="history-label">Ιστορικό:</span>';
+    const recent = called.slice(-16).reverse();
+    recent.forEach((n, idx) => {
+      const b = document.createElement('div');
+      b.className = 'mini-ball' + (idx === 0 ? ' latest' : '');
+      b.style.background = PALETTE[n % PALETTE.length];
+      b.textContent = n;
+      strip.appendChild(b);
+    });
+  }
+
+  function updateBoardHighlights() {
+    const blinkOn = document.getElementById('blinkToggle').checked;
+    for (let n = 1; n <= maxNumber; n++) {
+      const tile = document.getElementById(`tile-${n}`);
+      if (!tile) continue;
+      tile.classList.remove('called', 'blink-latest');
+      if (n === latestNumber && blinkOn) {
+        tile.classList.add('blink-latest');
+      } else if (called.includes(n)) {
+        tile.classList.add('called');
+      }
+    }
+  }
+
+  function resetGame() {
+    stopAuto();
+    gen++; speechJob++;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    maxNumber = Number(document.getElementById('maxNumInput').value) || 73;
+    remaining = Array.from({ length: maxNumber }, (_, i) => i + 1);
+    called = [];
+    latestNumber = null;
+    isDrawing = false;
+
+    const ballEl = document.getElementById('droppedBall');
+    ballEl.classList.remove('drop-anim');
+    ballEl.style.opacity = '0';
+    document.getElementById('ballNum').textContent = '--';
+    document.getElementById('ballSub').textContent = 'READY';
+    document.getElementById('voiceStatus').textContent = 'Έτοιμοι για κλήρωση';
+    document.querySelectorAll('.draw-btn').forEach(b => b.disabled = false);
+
+    buildBoard();
+    initBalls();
+    updateHUD();
+  }
+
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let lastSpeech = Promise.resolve();
+
+  async function drawBall() {
+    if (isDrawing || remaining.length === 0) return;
+    isDrawing = true;
+    const my = gen;
+    initCageAudio();
+    document.querySelectorAll('.draw-btn').forEach(b => b.disabled = true);
+    exitBall = null; mixing = true;
+
+    for (let i = 0; i < 18; i++) {
+      await wait(120);
+      if (my !== gen) return;
+    }
+    mixing = false;
+
+    const num = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
+    const b = balls.find(o => o.n === num);
+    gateOpen = true;
+    b.pull = { t: 0, x: b.x, y: b.y };
+    await wait(2300);
+    if (my !== gen) return;
+    gateOpen = false;
+
+    called.push(num);
+    latestNumber = num;
+    const ballEl = document.getElementById('droppedBall');
+    ballEl.style.opacity = '';
+    ballEl.style.setProperty('--ball-color', PALETTE[num % PALETTE.length]);
+    document.getElementById('ballNum').textContent = num;
+    document.getElementById('ballSub').textContent = `BALL #${called.length}`;
+    ballEl.classList.remove('drop-anim');
+    void ballEl.offsetWidth;
+    ballEl.classList.add('drop-anim');
+    playTone(640, 0.14, 'triangle', 0.09);
+    setTimeout(() => playTone(880, 0.22, 'sine', 0.09), 130);
+    updateHUD();
+    updateBoardHighlights();
+    lastSpeech = speakBilingual(num);
+
+    isDrawing = false;
+    document.querySelectorAll('.draw-btn').forEach(b => b.disabled = remaining.length === 0);
+    if (remaining.length === 0) {
+      stopAuto();
+      document.getElementById('ballSub').textContent = 'FINISH';
+    }
+  }
+
+  let autoOn = false;
+  function toggleAuto() {
+    if (autoOn) return stopAuto();
+    autoOn = true;
+    document.getElementById('autoBtn').textContent = 'Stop Auto';
+    document.getElementById('sideAutoBtn').textContent = 'Auto: ON';
+    autoStep();
+  }
+
+  async function autoStep() {
+    const run = autoTimer = {};
+    if (!isDrawing) await drawBall();
+    await lastSpeech;
+    if (!autoOn || run !== autoTimer) return;
+    run.id = setTimeout(autoStep, Number(document.getElementById('autoInterval').value) * 1000);
+  }
+
+  function stopAuto() {
+    autoOn = false;
+    if (autoTimer) clearTimeout(autoTimer.id);
+    autoTimer = null;
+    document.getElementById('autoBtn').textContent = 'Auto Draw';
+    document.getElementById('sideAutoBtn').textContent = 'Auto: OFF';
+  }
+
+  function drawGlossyBall(x, y, r, color, label, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    const g = ctx.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
+    g.addColorStop(0, '#fff'); g.addColorStop(.22, color); g.addColorStop(.8, color); g.addColorStop(1, '#0f172a');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+    ctx.rotate(angle);
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(0, 0, r * .6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `900 ${r * (label > 99 ? .6 : .75)}px Arial`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, .5);
+    ctx.restore();
+  }
+
+  // Σύγκρουση μπάλας με σημείο/επιφάνεια που κινείται με ταχύτητα (sx, sy)
+  function bounce(b, nx, ny, sx, sy) {
+    const rvx = b.vx - sx, rvy = b.vy - sy, vn = rvx * nx + rvy * ny;
+    if (vn >= 0) return;
+    if (vn < -130 && (mixing || omega > 1)) clack(-vn, true);
+    const tx = -ny, ty = nx, vt = (rvx * tx + rvy * ty) * .97;
+    const out = vn < -40 ? -vn * .55 : 0;
+    b.vx = sx + nx * out + tx * vt;
+    b.vy = sy + ny * out + ty * vt;
+  }
+
+  function step(dt) {
+    const speed = Number(document.getElementById('spinSpeed').value) || 1;
+    const target = mixing ? 1.4 + speed : (gateOpen ? 0 : 0.3 * speed);
+    omega += (target - omega) * Math.min(1, dt * 3);
+    cageAngle += omega * dt;
+    if (rumbleGain) {
+      const on = document.getElementById('soundToggle').checked && omega > 1;
+      rumbleGain.gain.setTargetAtTime(on ? Math.min(0.22, omega * 0.07) : 0, audioCtx.currentTime, 0.12);
+    }
+
+    for (const b of balls) {
+      if (b.pull) continue;
+      b.vy += 1300 * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      b.a += b.vx * dt / ballR;
+    }
+    for (let i = 0; i < balls.length; i++) {
+      const a = balls[i];
+      if (a.pull) continue;
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j];
+        if (b.pull) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d === 0 || d >= ballR * 2) continue;
+        const nx = dx / d, ny = dy / d, push = (ballR * 2 - d) / 2;
+        a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+        const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (rel < 0) {
+          if (rel < -90 && (mixing || omega > 1)) clack(-rel, false);
+          const j2 = rel * .8;
+          a.vx += j2 * nx; a.vy += j2 * ny; b.vx -= j2 * nx; b.vy -= j2 * ny;
+        }
+      }
+      // Πτερύγια του κλουβιού
+      for (let k = 0; k < 4; k++) {
+        const an = cageAngle + k * Math.PI / 2, ux = Math.cos(an), uy = Math.sin(an);
+        const t = Math.max(R * .68, Math.min(R, a.x * ux + a.y * uy));
+        const px = ux * t, py = uy * t, d = Math.hypot(a.x - px, a.y - py);
+        if (d > 0 && d < ballR + 2) {
+          const nx = (a.x - px) / d, ny = (a.y - py) / d;
+          a.x = px + nx * (ballR + 2); a.y = py + ny * (ballR + 2);
+          bounce(a, nx, ny, -omega * py, omega * px);
+        }
+      }
+      const d = Math.hypot(a.x, a.y);
+      if (d > R - ballR) {
+        const nx = a.x / d, ny = a.y / d;
+        a.x = nx * (R - ballR); a.y = ny * (R - ballR);
+        bounce(a, -nx, -ny, -omega * a.y, omega * a.x);
+      }
+    }
+
+    // Η κληρωμένη μπάλα πάει στην πορτούλα
+    const i = balls.findIndex(b => b.pull);
+    if (i >= 0) {
+      const b = balls[i], p = b.pull;
+      p.t = Math.min(1, p.t + dt / .7);
+      const e = p.t * p.t * (3 - 2 * p.t);
+      b.x = p.x * (1 - e); b.y = p.y + (R - p.y) * e;
+      if (p.t === 1) {
+        balls.splice(i, 1);
+        exitBall = { n: b.n, color: b.color, x: CX, y: CY + R, vx: 40, vy: 0, a: 0, r: ballR };
+      }
+    }
+
+    // Πτώση στη ράμπα, αναπήδηση και κύλιση
+    const e = exitBall;
+    if (e) {
+      e.r += (20 - e.r) * Math.min(1, dt * 6);
+      e.vy += 1100 * dt;
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      const floor = 362 + (e.x - CX) * .075 - e.r;
+      if (e.y > floor) {
+        e.y = floor;
+        if (e.vy > 70) { clack(e.vy * 2, false); e.vy *= -.48; }
+        else e.vy = 0;
+        e.vx += 260 * dt;
+      }
+      if (e.x > 806 - e.r) { e.x = 806 - e.r; e.vx = e.vx > 40 ? -e.vx * .35 : 0; }
+      e.a += e.vx * dt / e.r;
+    }
+  }
+
+  function line(x1, y1, x2, y2, color, width) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  function disc(x, y, r, color) {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+
+  let lastTime = 0;
+  function renderCage(now = 0) {
+    const dt = Math.min(.033, (now - lastTime) / 1000 || .016);
+    lastTime = now;
+    for (let i = 0; i < 4; i++) step(dt / 4);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Βάση και ράμπα
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(CX - 215, 388, 320, 16);
+    line(CX - 26, 361, 806, 362 + (806 - CX) * .075, '#94a3b8', 5);
+    line(808, 362, 808, 394, '#cbd5e1', 6);
+    disc(CX, CY, R, 'rgba(15,23,42,.55)');
+
+    for (const b of balls) drawGlossyBall(CX + b.x, CY + b.y, ballR, b.color, b.n, b.a);
+
+    // Συρμάτινο κλουβί
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(cageAngle);
+    for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8;
+      line(0, 0, Math.cos(a) * R, Math.sin(a) * R, 'rgba(203,213,225,.16)', 2);
+    }
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2;
+      line(Math.cos(a) * R * .68, Math.sin(a) * R * .68, Math.cos(a) * R, Math.sin(a) * R, '#cbd5e1', 4);
+    }
+    ctx.strokeStyle = 'rgba(203,213,225,.28)'; ctx.lineWidth = 2;
+    for (const k of [.4, .7]) { ctx.beginPath(); ctx.arc(0, 0, R * k, 0, 7); ctx.stroke(); }
+    ctx.restore();
+
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    if (gateOpen) ctx.arc(CX, CY, R + 2, Math.PI * .5 + .18, Math.PI * 2.5 - .18);
+    else ctx.arc(CX, CY, R + 2, 0, 7);
+    ctx.stroke();
+
+    // Πόδια, άξονας και μανιβέλα
+    line(CX - R - 26, CY, CX - R - 46, 392, '#475569', 12);
+    line(CX + R + 26, CY, CX + R - 66, 392, 'rgba(71,85,105,.55)', 10);
+    line(CX - R - 26, CY, CX - R, CY, '#94a3b8', 8);
+    line(CX + R, CY, CX + R + 26, CY, '#94a3b8', 8);
+    const hx = CX + R + 26 + Math.cos(cageAngle) * 14, hy = CY + Math.sin(cageAngle) * 34;
+    line(CX + R + 26, CY, hx, hy, '#cbd5e1', 6);
+    disc(hx, hy, 9, '#f59e0b');
+    disc(CX, CY, 12, '#94a3b8');
+    disc(CX - R - 26, CY, 10, '#cbd5e1');
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(CX, CY, R - 14, -2.6, -1.4); ctx.stroke();
+
+    if (exitBall) drawGlossyBall(exitBall.x, exitBall.y, exitBall.r, exitBall.color, exitBall.n, exitBall.a);
+    requestAnimationFrame(renderCage);
+  }
+
+  if ('speechSynthesis' in window) {
+    populateVoiceSelects();
+    window.speechSynthesis.onvoiceschanged = populateVoiceSelects;
+  }
+  document.getElementById('langSelect').value = localStorage.getItem('bingo_lang') || 'both';
+  function setTv(on) {
+    document.body.classList.toggle('tv', on);
+    document.body.classList.remove('menu');
+    document.getElementById('tvBtn').textContent = on ? '💻 Έξοδος από TV' : '📺 Λειτουργία TV';
+    localStorage.setItem('bingo_tv', on ? '1' : '0');
+    fitBoard();
+  }
+  function fitBoard() {
+    document.getElementById('numberGrid').style.setProperty('--cols', Math.ceil(maxNumber / (maxNumber > 90 ? 6 : 5)));
+  }
+  function tvMenu(open) {
+    document.body.classList.toggle('menu', open);
+    if (open) document.querySelector('aside.settings button').focus();
+    else document.activeElement.blur();
+  }
+
+  // Τηλεχειριστήριο: OK = κλήρωση, ▶ = μενού, ◀ = Auto, ▲ = επανάληψη φωνής
+  document.addEventListener('keydown', e => {
+    if (callsDialog.open) return;
+    const tv = document.body.classList.contains('tv');
+    const menu = tv && document.body.classList.contains('menu');
+    const el = document.activeElement;
+    if (menu) {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        const items = [...document.querySelectorAll('aside.settings button, aside.settings select, aside.settings input')]
+          .filter(x => x.offsetParent && !x.disabled);
+        const next = items[(items.indexOf(el) + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
+        e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' });
+      } else if (el.tagName === 'SELECT' && ['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) {
+        e.preventDefault();
+        const step = e.key === 'ArrowLeft' ? -1 : 1;
+        el.selectedIndex = (el.selectedIndex + step + el.length) % el.length;
+        el.dispatchEvent(new Event('change'));
+        fitBoard();
+      } else if (e.key === 'Escape') tvMenu(false);
+      return;
+    }
+    if (tv && e.key === 'ArrowRight') { e.preventDefault(); return tvMenu(true); }
+    if ((tv && e.key === 'ArrowLeft') || e.key === 'MediaPlayPause') { e.preventDefault(); if (!e.repeat) toggleAuto(); return; }
+    if (tv && e.key === 'ArrowUp' && latestNumber) { e.preventDefault(); return void speakBilingual(latestNumber); }
+    if (e.key !== 'Enter' || e.target.id === 'customMax') return;
+    e.preventDefault();
+    if (!e.repeat) drawBall();
+  });
+  document.getElementById('digitSelect').value = localStorage.getItem('bingo_digits') || 'split';
+  resetGame();
+  const savedTv = localStorage.getItem('bingo_tv');
+  if (savedTv === '1' || (savedTv === null && /Android TV|MiBOX|BRAVIA|SmartTV|AFT/i.test(navigator.userAgent))) setTv(true);
+  renderCage();
+</script>
+</body>
+</html>
